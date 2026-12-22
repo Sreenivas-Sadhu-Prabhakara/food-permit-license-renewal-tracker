@@ -70,7 +70,7 @@
   <section class="card panel" id="panel-register" hidden>
     <h2>Permit register, worst first</h2>
     <div class="counts" id="board-counts"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="board-table">
         <thead>
           <tr>
@@ -354,16 +354,16 @@
 
     <h3 class="sub">Where your data lives</h3>
     <p class="hint">Everything is in one JSON file. Back it up by copying that file. No certificate is ever uploaded or stored — each permit holds a reference to where you keep the paper, and this tool never reads it.</p>
-    <pre id="data-file-full"></pre>
+    <pre tabindex="0" id="data-file-full"></pre>
 
     <h3 class="sub">The tier question is a different tool's job</h3>
     <p class="hint">Which of the three FSSAI tiers an Indian food business needs — Basic Registration, State Licence or Central Licence — has its own thresholds and its own reasoning, and this tracker does not try to answer it. It watches the licence you hold. The address below is plain text so you can copy it into your own browser; this tool makes no outbound request of any kind.</p>
-    <pre>FSSAI License Navigator — which tier do I need?
+    <pre tabindex="0">FSSAI License Navigator — which tier do I need?
   https://sreenivas-sadhu-prabhakara.github.io/fssai-license-navigator/</pre>
 
     <h3 class="sub">Official portals</h3>
     <p class="hint">This tool has no connection to any government system and never contacts one. Plain text again, to copy out when you need it.</p>
-    <pre>India
+    <pre tabindex="0">India
   FoSCoS, Food Safety Compliance System   https://foscos.fssai.gov.in
   GST portal                              https://www.gst.gov.in
 
@@ -388,5 +388,6 @@ checked against any of them.</pre>
 </footer>
 
 <script src="assets/app.js"></script>
+<script src="assets/ui.js"></script>
 </body>
 </html>

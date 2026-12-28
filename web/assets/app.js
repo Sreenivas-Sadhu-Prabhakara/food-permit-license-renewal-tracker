@@ -150,7 +150,9 @@
       var where = "No date on the register.";
       if (blocker.reason === "expired") where = "Expired " + blocker.expiredOn + ", " + blocker.daysOverdue + " day(s) ago.";
       if (blocker.reason === "overdue") where = "Due " + blocker.expiredOn + ", " + blocker.daysOverdue + " day(s) ago.";
-      if (blocker.reason === "checkStatus") where = "Printed date " + blocker.expiredOn + ". Checking it clears this.";
+      if (blocker.reason === "checkStatus") where = /^fssai-annual-/.test(blocker.kind)
+        ? "Due " + blocker.expiredOn + ", " + blocker.daysOverdue + " day(s) ago."
+        : "Printed date " + blocker.expiredOn + ". Checking it clears this.";
       item.appendChild(el("span", "where", where));
       list.appendChild(item);
     });

@@ -96,9 +96,19 @@ func TestAMissedFSSAIFeeOrReturnStopsTradingFromTheChange(t *testing.T) {
 		if v := r.CanTradeToday(day("2026-03-09")); !v.CanTrade {
 			t.Errorf("%s: before 10 March 2026 a missed one did not suspend a licence: %q", kind, v.Headline)
 		}
-		v := r.CanTradeToday(day("2026-03-10"))
-		if v.CanTrade || v.Blockers[0].Reason != ReasonOverdue || !strings.Contains(v.Blockers[0].Says, "suspended") {
-			t.Errorf("%s on 10 March 2026: %+v", kind, v)
+		// Missed before the rule existed: not called suspended, and not a yes.
+		for _, due := range []string{"2026-01-31", "2026-03-09"} {
+			r.Permits[0].ExpiresOn = day(due)
+			v := r.CanTradeToday(day("2026-03-10"))
+			if v.CanTrade || !v.ToCheck || v.Blockers[0].Reason != ReasonCheck || strings.Contains(v.Blockers[0].Says, "deemed suspended") {
+				t.Errorf("%s due %s, asked on 10 March 2026: %+v", kind, due, v)
+			}
+		}
+		// Due on the day the rule began, and missed: suspended.
+		r.Permits[0].ExpiresOn = day("2026-03-10")
+		v := r.CanTradeToday(day("2026-03-11"))
+		if v.CanTrade || v.ToCheck || v.Blockers[0].Reason != ReasonOverdue || !strings.Contains(v.Blockers[0].Says, "suspended") {
+			t.Errorf("%s due 10 March 2026, asked on 11 March: %+v", kind, v)
 		}
 		r.Permits[0].ExpiresOn = day("2027-05-31")
 		if v := r.CanTradeToday(day("2027-05-31")); !v.CanTrade {
@@ -126,6 +136,10 @@ func TestExpiryForFollowsTheRules(t *testing.T) {
 		{KindLegalMetrology, MetrologyMonthsWeights, "2026-06-01", "2028-05-31"},
 		{KindLegalMetrology, MetrologyMonthsStorageTank, "2026-06-01", "2031-05-31"},
 	}
+	// The return's next due date says which year it took the filing to cover.
+	if _, _, note := ExpiryFor(KindFSSAIReturn, 12, day("2026-04-10")); !strings.Contains(note, "year that ended on 31 March 2026") {
+		t.Errorf("note = %q", note)
+	}
 	for _, c := range cases {
 		got, ok, note := ExpiryFor(c.kind, c.months, day(c.issued))
 		if got.String() != c.want || ok != (c.want != "") {
@@ -136,7 +150,7 @@ func TestExpiryForFollowsTheRules(t *testing.T) {
 
 // What the version published before December 2026 wrote, shortened.
 const savedBefore = `{"permits":[
- {"kind":"fssai-licence","jurisdiction":"IN","label":"FSSAI licence or registration","number":"100","issuedOn":"2025-10-02","expiresOn":"2026-10-01","blocks":true,"validityMonths":12,"leadDays":30,"notes":"mine",
+ {"kind":"fssai-licence","jurisdiction":"IN","label":"FSSAI licence or registration","authority":"Food Safety and Standards Authority of India — filed and renewed on FoSCoS","number":"100","issuedOn":"2025-10-02","expiresOn":"2026-10-01","blocks":true,"validityMonths":12,"leadDays":30,"notes":"mine",
   "checklist":[{"text":"Water analysis","done":true},{"text":"Pay the renewal fee for the number of years you want, and save both the receipt and the new licence","done":true}]},
  {"kind":"fssai-licence","site":"New","jurisdiction":"IN","label":"FSSAI licence or registration","issuedOn":"2026-05-01","expiresOn":"2027-04-30","blocks":true,"validityMonths":12,"leadDays":30,"notes":"mine","checklist":[]},
  {"kind":"legal-metrology","jurisdiction":"IN","label":"Scales","issuedOn":"2026-02-01","expiresOn":"2027-01-31","validityMonths":12},
@@ -212,6 +226,9 @@ func TestTakingTheNewRule(t *testing.T) {
 	if old.ExpiresOn != day("2026-10-01") || old.NoExpiry || old.ValidityMonths != 0 || old.Notes != "mine" {
 		t.Errorf("the older licence lost a date it prints: %+v", old)
 	}
+	if old.Authority != newFSSAIAuthority {
+		t.Errorf("the taken row still reads %q", old.Authority)
+	}
 	if !old.Checklist[0].Done || old.Checklist[1] != (ChecklistItem{Text: newFSSAIFeeLine}) {
 		t.Errorf("checklist = %+v", old.Checklist)
 	}
@@ -276,5 +293,14 @@ func TestAnEditKeepsTheAnswer(t *testing.T) {
 		if n.Kind == KindLegalMetrology {
 			t.Error("the answer was lost in an edit")
 		}
+	}
+}
+
+func TestAnFSSAILicenceWithOnlyAnIssueDateIsAskedForItsEndDate(t *testing.T) {
+	r := New()
+	r.Permits = []Permit{{Kind: KindFSSAI, Label: "FSSAI licence", Blocks: true, IssuedOn: day("2026-03-31")}}
+	v := r.CanTradeToday(day("2026-12-29"))
+	if v.CanTrade || len(v.Blockers) != 1 || strings.Contains(v.Blockers[0].Says, "no dates") || !strings.Contains(v.Blockers[0].Says, "printed end date") {
+		t.Errorf("verdict = %+v", v)
 	}
 }

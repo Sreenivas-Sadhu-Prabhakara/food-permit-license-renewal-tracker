@@ -114,6 +114,8 @@ func (r *Register) verdict(asOf Date, site string, oneSite bool) TradeVerdict {
 		case status.Level == LevelUnknown:
 			says := "%s%s has no expiry date on the register, so this tool cannot tell you it is valid. Enter the date printed on it."
 			switch {
+			case p.Kind == KindFSSAI && !p.IssuedOn.Zero():
+				says = "%s%s was issued before 1 April 2026, so it carries a printed end date. Enter that date: until then this tool cannot tell you it is valid."
 			case p.Kind == KindFSSAI:
 				says = "%s%s has no dates on the register, so this tool cannot tell you it is valid. Enter the issue date: issued on or after 1 April 2026 it has no expiry date. If it is older, enter the end date printed on it as well."
 			case p.suspendsFSSAI():
@@ -138,6 +140,20 @@ func (r *Register) verdict(asOf Date, site string, oneSite bool) TradeVerdict {
 				DaysOverdue: -status.DaysLeft,
 				Says: fmt.Sprintf("the date printed on %s%s, %s, has passed. That no longer ends it by itself, and it does not prove it is in order either: check the status with %s. If it shows as active with no end date, mark this row as one that does not expire.",
 					p.Label, siteSuffix(p.Site), p.ExpiresOn, checkWith(p)),
+			})
+		case status.Expired() && p.suspendsFSSAI() && p.ExpiresOn.Before(FSSAIValidUntilCancelledFrom):
+			// Missed before the rule that suspends a licence for it: whether it
+			// does so now is not settled, so neither yes nor "suspended".
+			out.Blockers = append(out.Blockers, Blocker{
+				Kind:        p.Kind,
+				Site:        p.Site,
+				Label:       p.Label,
+				Authority:   p.Authority,
+				Reason:      ReasonCheck,
+				ExpiredOn:   p.ExpiresOn,
+				DaysOverdue: -status.DaysLeft,
+				Says: fmt.Sprintf("%s%s was due on %s, before 10 March 2026, when a missed fee or return began to suspend the licence. Whether it suspends yours now is not settled: pay or file it, and check the licence status on FoSCoS. If you have dealt with it, enter the next due date.",
+					p.Label, siteSuffix(p.Site), p.ExpiresOn),
 			})
 		case status.Expired() && p.suspendsFSSAI():
 			out.Blockers = append(out.Blockers, Blocker{

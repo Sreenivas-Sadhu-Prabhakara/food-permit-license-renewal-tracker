@@ -83,6 +83,8 @@ Nothing in your data file is changed for you. Where a saved row still carries an
 
 A printed FSSAI end date is read by its own day. Before 10 March 2026 it ended the licence, and the tool still says *expired*. From that day on it does not end it, so once it has passed the tool says *check* and holds back the yes: FSSAI says a renewal is not required, but we found no FSSAI text that settles what an older licence needs at its printed date.
 
+An FSSAI fee or return due on or after 10 March 2026 and missed reads *deemed suspended*. One that fell due before that day and is still open reads *check*, not *suspended*: the regulation does not say it reaches back, so the tool holds back the yes and sends you to FoSCoS. The sibling tool for the annual return, MSME-617, reads it the same way.
+
 ## Install and run
 
 One binary, nothing outside the Go standard library. With Go 1.25 or later:

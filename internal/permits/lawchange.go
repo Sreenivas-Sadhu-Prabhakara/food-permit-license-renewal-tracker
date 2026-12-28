@@ -27,6 +27,7 @@ const metrologyRule = "The interval is a central rule, the same in every state: 
 // The lines that replaced a shipped line. The old wording stays beside the new
 // one only so that a saved copy of it can be recognised.
 const (
+	newFSSAIAuthority    = "Food Safety and Standards Authority of India — applied for on FoSCoS"
 	newFSSAIFeeLine      = "Write down the status and the annual fee due date FoSCoS shows for this licence: there is no renewal to file any more"
 	newBarangayAuthority = "The barangay where the business operates, applied for at the city or town hall together with the business permit"
 	newBarangayForm      = "The application form of the city or town hall, which covers the barangay clearance and the business permit together"
@@ -36,6 +37,7 @@ const (
 
 var replacedText = map[Kind]map[string]string{
 	KindFSSAI: {
+		"Food Safety and Standards Authority of India — filed and renewed on FoSCoS":                          newFSSAIAuthority,
 		"Pay the renewal fee for the number of years you want, and save both the receipt and the new licence": newFSSAIFeeLine,
 	},
 	KindBarangayClearance: {
@@ -123,7 +125,7 @@ func ExpiryFor(kind Kind, months int, issuedOn Date) (Date, bool, string) {
 		if issuedOn.Month >= time.April {
 			year++
 		}
-		return NewDate(year, FSSAIReturnDueMonth, FSSAIReturnDueDay), true, "the next 31 May after the return you filed"
+		return NewDate(year, FSSAIReturnDueMonth, FSSAIReturnDueDay), true, fmt.Sprintf("taking the return filed on %s to be for the year that ended on 31 March %d (if it was for an earlier year, type the due date yourself)", issuedOn, year-1)
 	}
 	if (Permit{Kind: kind, IssuedOn: issuedOn}).issuedWithoutEndDate() {
 		if kind == KindPollutionNOC {

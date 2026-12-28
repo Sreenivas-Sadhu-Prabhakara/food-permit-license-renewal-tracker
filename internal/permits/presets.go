@@ -73,7 +73,7 @@ func indiaPresets() []Preset {
 			Kind:         KindFSSAI,
 			Jurisdiction: India,
 			Label:        "FSSAI licence or registration",
-			Authority:    "Food Safety and Standards Authority of India — applied for on FoSCoS",
+			Authority:    newFSSAIAuthority,
 			AppliesTo:    "Every food business: manufacturer, processor, trader, wholesaler, retailer, restaurant, caterer, transporter, cold store, home kitchen or cloud kitchen.",
 			Blocks:       true,
 			Note: "Enter the issue date: the rule follows it. A licence or registration issued on or after 1 April 2026 has no expiry date, so leave the date empty and the board says so. It stays valid until it is suspended, cancelled or surrendered. " +

@@ -4,9 +4,11 @@ A free, single-binary tool that keeps **every** statutory permit a food business
 
 It runs on your own machine, serves a small web interface from the binary itself, and stores everything in one local JSON file. No certificate is ever uploaded.
 
+It is part of [Open MSME](https://sreenivas-sadhu-prabhakara.github.io/openmsme/), open-source tools for micro and small businesses in India and the Philippines.
+
 ## What it does
 
-Nobody loses the licence they think about. They lose the one nobody was watching. A restaurant in Quezon City holds a barangay clearance, a sanitary permit, health certificates for every food handler, a fire safety inspection certificate, a mayor's permit, a DTI business name registration and a BIR certificate of registration — seven permits, six offices, and only some of them on the same clock. A processor in Bengaluru holds an FSSAI licence, a GST registration, a municipal trade licence, a Shops and Establishments registration, a fire NOC and a pollution consent.
+Nobody loses the licence they think about. They lose the one nobody was watching. A restaurant in Quezon City holds a barangay clearance, a sanitary permit, health certificates for every food handler, a fire safety inspection certificate, a mayor's permit, a DTI business name registration and a BIR certificate of registration — seven permits, six offices, and only some of them on the same clock. A processor in Bengaluru holds an FSSAI licence with its annual fee and annual return, a GST registration, a municipal trade licence, a Shops and Establishments registration, a fire NOC and a pollution consent.
 
 Put them all in, and the tool does five things:
 
@@ -63,9 +65,23 @@ It is just as useful with two or three outlets. A Philippine business permit is 
 | Issuing or renewing a business permit without a fire safety inspection certificate is a prohibited act; the premises is inspected each time the business permit is renewed | Fire Code of the Philippines of 2008 (Republic Act No. 9514) |
 | A food establishment operates on a sanitary permit from the local health officer; a food handler holds a health certificate from the local health officer | Code on Sanitation of the Philippines (Presidential Decree No. 856) |
 | The BIR annual registration fee and its January Form 0605 filing were removed; the Bureau ceased collection on 22 January 2024 | Ease of Paying Taxes Act (Republic Act No. 11976) |
-| FSSAI licensing and the thirty-day renewal lead | Food Safety and Standards Act, 2006; Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011, reg. 2.1.7(2) |
+| The barangay clearance for a business is applied for, issued and paid for at the city or town hall, with the business permit | Ease of Doing Business Act (Republic Act No. 11032), s. 11(f), approved 28 May 2018 — [text](https://lawphil.net/statutes/repacts/ra2018/ra_11032_2018.html) |
+| The invoice, not the official receipt, supports a sale | Republic Act No. 11976, from 22 January 2024 — [text](https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html) |
+| An FSSAI licence or registration stays valid until suspended, cancelled or surrendered; a missed annual fee or annual return means deemed suspension; surrender within 30 days of closing | Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011, reg. 2.1.7 as replaced on **10 March 2026** — [gazette text](https://taxguru.in/?p=1031206) |
+| No expiry date on an FSSAI licence issued on or after **1 April 2026**; the annual fee may be paid for any number of years at once | [FSSAI questions and answers, 27 March 2026](https://www.fssai.gov.in/upload/advisories/2026/03/69c6a23234827order_27032026.pdf), questions 4, 5, 9 and 12 |
+| The old rule, still used for a printed end date before 10 March 2026: a licence ran one to five years and lapsed unless renewed | The same regulation before its replacement |
+| FSSAI annual return, due 31 May, from licensed manufacturers, repackers, relabellers, importers and makers for export | [Report hosted by FSSAI, 28 December 2020](https://fssai.gov.in/upload/media/FSSAI_News_FOSCOS_FNB_29_12_2020.pdf); [guide, 2026](https://www.compliancecalendar.in/learn/fssai-annual-return-for-manufacturers) |
+| A consent to operate stays valid until cancelled; a one-time fee may cover 5 to 25 years | Consent guidelines under the Water and Air Acts, amended by G.S.R. 63(E) of 23 January 2026, in force **27 January 2026** — [report](https://www.scconline.com/blog/post/2026/01/30/government-amends-consent-guidelines-2026/) |
+| Weights and measures: verification every 24, 60 or 12 months by type | Legal Metrology (General) Rules, 2011, r. 27(2), last amended 18 December 2025 — [article](https://ssrana.in/articles/verification-of-weights-measures-legal-metrology-act/) |
+| The Delhi Police no longer license eating houses; the local body does | Notification of **28 June 2025**, cited in a [Delhi Excise order](https://excise.delhi.gov.in/sites/default/files/Excise/circulars-orders/8228_0.pdf) |
 
 The two statutory sequencing links — barangay clearance and fire certificate before the business permit — are shipped marked **fixed by law** with the instrument quoted. **Every other link in the default ordering is shipped marked as a convention**, because we could not source it. See *Scope and accuracy*.
+
+### Rows you saved before a rule changed
+
+Nothing in your data file is changed for you. Where a saved row still carries an old rule — an FSSAI licence with a validity in months, a consent with an end date, twelve months for a set of weights, a Delhi police licence, the barangay's own form — the tool names it at the top of the page, says since when it is out of date, and gives you one button to take the new rule and one to keep what you have. An end date that a new rule removes is kept in the row's notes.
+
+A printed FSSAI end date is read by its own day. Before 10 March 2026 it ended the licence, and the tool still says *expired*. From that day on it does not end it, so once it has passed the tool says *check* and holds back the yes: FSSAI says a renewal is not required, but we found no FSSAI text that settles what an older licence needs at its printed date.
 
 ## Install and run
 
@@ -118,8 +134,10 @@ Every figure is a named constant in one place — `internal/permits/params.go` �
 | Surcharge on a late local payment | 25% of the unpaid amount, once | RA 7160 s. 168 — a **ceiling** |
 | Interest on a late local payment | 2% a month on the unpaid amount including the surcharge | RA 7160 s. 168 — a **ceiling** |
 | Interest months cap | 36 months | RA 7160 s. 168 |
-| FSSAI renewal lead | 30 days before expiry | FSS (Licensing and Registration) Regulations, 2011, reg. 2.1.7(2) |
-| Preset validity periods | 12 months for most; 60 months for a DTI business name | Indicative starting points |
+| FSSAI annual return | 31 May | See the rules table |
+| FSSAI annual fee | **no date and no amount shipped** | Enter the due date FoSCoS shows; no official text fixing one was found |
+| Verification of weights and measures | 12 months; 24 for weights, measures, tapes, beam scales and counter machines; 60 for storage tanks | Legal Metrology (General) Rules, 2011, r. 27(2) |
+| Other preset validity periods | 12 months for most; 60 months for a DTI business name | Indicative starting points |
 | India late fee | **nothing — this tool asserts no India penalty figure** | See below |
 | Permit fees | **none shipped, anywhere** | Set locally, assessed on your own figures |
 
@@ -129,14 +147,15 @@ A permit is valid through the whole of its expiry date, so the day of expiry is 
 
 **Validity periods, fees and deadlines vary by city, municipality, barangay and state, and they change.** This is a planning aid. It is not legal advice, it is not a filing service, it submits nothing on your behalf, and it is connected to no government system. It knows only what you typed in: a permit you did not add cannot appear, and a date typed wrongly stays wrong.
 
-Three places where we stopped short rather than assert something we could not stand behind:
+Four places where we stopped short rather than assert something we could not stand behind:
 
 - **The FDA licence to operate ships no validity period.** The FDA has revised it more than once and the figures in circulation conflict — two years initial and five on renewal in one account, three and six by enterprise size in another, five and ten in a third. We could not confirm which is current, so the tool asserts none of them and asks for the dates printed on your own licence.
-- **The FSSAI ₹100-a-day late fee is not encoded.** It is widely quoted and was set out in regulation 2.1.7(4) of the 2011 regulations. FSSAI's own 2025 stakeholder notice on fixed renewal cycles states that it has been discontinued, and we found no final order settling the position. The India late-payment rates therefore start at nought and you enter what you are actually charged.
+- **No FSSAI late fee is encoded.** The old ₹100 a day for a late renewal (regulation 2.1.7(4)) went when the renewal did, on 10 March 2026. A missed annual fee suspends the licence instead, and we found no official late amount for it. The India late-payment rates start at nought and you enter what you are actually charged.
+- **We did not check which states license eating houses through the police.** Only Delhi was checked, where it ended on 28 June 2025.
 - **Most of the prerequisite ordering is a convention, and is labelled one.** Only two links are backed by a named instrument. Every city and municipal checklist we read lists the sanitary permit among the requirements for a food establishment's business permit, but nothing we found fixes it before or after the fire certificate, or fixes the food handlers' health certificates before the establishment's sanitary permit. Those links ship marked *check locally* and you reorder or delete them. Many cities now run the whole set through one one-stop shop in January, in which case the order stops mattering.
 
 Permits from the starting lists that you have not added are shown as **gaps** — a prompt to decide whether you need that permit, never a finding that you are breaking the law. Whether a food business needs an FDA licence to operate, a police eating house licence or a pollution control consent depends on what it does and where, and only you know that.
 
-Confirm every date, period, fee and requirement with the authority named against the permit — your barangay hall, city or municipal hall, health office, fire station, revenue district office, FoSCoS, or your state's department — before you act on anything here.
+Confirm every date, period, fee and requirement with the authority named against the permit — your city or municipal hall, health office, fire station, revenue district office, FoSCoS, or your state's department — before you act on anything here.
 
 MIT licensed.

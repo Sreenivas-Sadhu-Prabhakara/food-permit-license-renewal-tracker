@@ -44,7 +44,7 @@ func WriteRegisterCSV(w io.Writer, r *Register) error {
 			p.Number,
 			p.IssuedOn.String(),
 			p.ExpiresOn.String(),
-			yesNo(p.NoExpiry),
+			yesNo(p.DoesNotExpire()),
 			yesNo(p.Blocks),
 			strconv.Itoa(p.ValidityMonths),
 			strconv.Itoa(p.LeadDays),

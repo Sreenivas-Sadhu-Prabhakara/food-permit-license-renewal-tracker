@@ -299,9 +299,6 @@ func TestTheStatutoryCeilingsAreTheDocumentedOnes(t *testing.T) {
 		t.Errorf("the renewal deadline is day %d of month %d; section 167 says the first twenty days of January",
 			PHRenewalDeadlineDay, PHRenewalMonth)
 	}
-	if INFSSAIRenewalLeadDays != 30 {
-		t.Errorf("the FSSAI renewal lead is %d days; regulation 2.1.7(2) had thirty", INFSSAIRenewalLeadDays)
-	}
 	if INSurchargeRateDefault != 0 || INMonthlyInterestDefault != 0 || INDailyLateFeeDefault != 0 {
 		t.Error("this tool must assert no India penalty figure")
 	}

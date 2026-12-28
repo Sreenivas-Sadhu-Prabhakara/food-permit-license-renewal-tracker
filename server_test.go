@@ -368,6 +368,65 @@ func TestSuggestExpiryEndpoint(t *testing.T) {
 	}
 }
 
+func TestSuggestExpiryUsesTheMonthsInTheForm(t *testing.T) {
+	srv, _ := newTestServer(t)
+	do(t, srv, http.MethodPost, "/api/preset?kind=legal-metrology&site=", nil)
+	for months, want := range map[string]string{"24": "2029-01-17", "0": "2028-01-17", "": "2028-01-17"} {
+		rec := do(t, srv, http.MethodGet, "/api/suggest-expiry?kind=legal-metrology&site=&issuedOn=2027-01-18&months="+months, nil)
+		if got := decode[suggestResponse](t, rec); got.Suggested.String() != want {
+			t.Errorf("months=%q suggested %s, want %s", months, got.Suggested, want)
+		}
+	}
+}
+
+func TestLawNoticeEndpoint(t *testing.T) {
+	srv, store := newTestServer(t)
+	// A row as the version published before December 2026 saved it.
+	if err := store.Write(func(r *permits.Register) error {
+		_, err := r.Put(permits.Permit{Kind: permits.KindFSSAI, Jurisdiction: permits.India, Label: "FSSAI licence",
+			IssuedOn: permits.MustParseDate("2025-10-02"), ExpiresOn: permits.MustParseDate("2026-10-01"), ValidityMonths: 12, Blocks: true})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	state := decode[stateResponse](t, do(t, srv, http.MethodGet, "/api/state", nil))
+	if len(state.LawNotices) != 1 {
+		t.Fatalf("notices = %+v", state.LawNotices)
+	}
+	n := state.LawNotices[0]
+	req := lawNoticeRequest{ID: n.ID, Kind: n.Kind, Site: n.Site, Take: true}
+	rec := do(t, srv, http.MethodPost, "/api/law-notice", req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST = %d: %s", rec.Code, rec.Body)
+	}
+	if state = decode[stateResponse](t, rec); len(state.LawNotices) != 0 || len(state.Permits) != 2 {
+		t.Fatalf("after taking it: %+v", state.Permits)
+	}
+	if rec = do(t, srv, http.MethodPost, "/api/law-notice", req); rec.Code != http.StatusBadRequest {
+		t.Errorf("a second press = %d, want 400", rec.Code)
+	}
+
+	// The answer survives a restart.
+	again, err := OpenStore(store.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	again.Read(func(r *permits.Register) {
+		if left := r.LawNotices(); len(left) != 0 {
+			t.Errorf("asked again after a restart: %+v", left)
+		}
+	})
+
+	// A row started from today's preset through the form is not asked about.
+	preset, _ := permits.PresetFor(permits.KindEatingHouse)
+	fresh := preset.ToPermit()
+	fresh.NoticesAnswered = nil
+	do(t, srv, http.MethodPut, "/api/permit", fresh)
+	if state = decode[stateResponse](t, do(t, srv, http.MethodGet, "/api/state", nil)); len(state.LawNotices) != 0 {
+		t.Errorf("a fresh row raised %+v", state.LawNotices)
+	}
+}
+
 func TestLateChargeEndpointUsesTheSavedRates(t *testing.T) {
 	srv, _ := newTestServer(t)
 	rates := permits.DefaultLateRates(permits.Philippines)

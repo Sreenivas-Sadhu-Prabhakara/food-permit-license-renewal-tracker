@@ -14,3 +14,6 @@ renewal-season.csv
 *~
 .idea/
 .vscode/
+
+# local test runs
+.tmp/

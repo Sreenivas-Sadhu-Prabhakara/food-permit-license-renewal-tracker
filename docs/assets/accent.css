@@ -1,1 +1,3 @@
 :root{--tool:#c2410c}
+/* The brand name is long: let it wrap on a phone rather than push the Theme button off the page. */
+@media (max-width:480px){.topbar .brand{white-space:normal;line-height:1.15}.topbar .wrap{gap:10px}}

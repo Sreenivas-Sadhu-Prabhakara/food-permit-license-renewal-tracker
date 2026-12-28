@@ -68,6 +68,12 @@ const (
 	KindEatingHouse    Kind = "eating-house-licence"
 	KindLegalMetrology Kind = "legal-metrology"
 	KindPollutionNOC   Kind = "pollution-consent"
+
+	// Not permits but recurring duties that keep one alive: the date on these
+	// rows is a due date.
+	KindFSSAIFee     Kind = "fssai-annual-fee"
+	KindFSSAIReturn  Kind = "fssai-annual-return"
+	KindPollutionFee Kind = "pollution-consent-fee"
 )
 
 // The Philippines preset kinds.

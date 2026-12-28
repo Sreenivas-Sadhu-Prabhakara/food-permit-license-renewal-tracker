@@ -118,7 +118,7 @@ func LateChargeOn(base float64, dueOn, paidOn Date, rates LateRates) (LateCharge
 		out.Note += fmt.Sprintf(" The interest is capped at %d months.", capMonths)
 	}
 	if rates.SurchargeRate == 0 && rates.MonthlyInterest == 0 && rates.DailyLateFee == 0 {
-		out.Note += " Every rate here is nought, which is what this tool ships for India: it asserts no Indian penalty figure. Enter what your corporation or FoSCoS actually charges you."
+		out.Note += " Every rate here is nought, which is what this tool ships for India: it asserts no Indian penalty figure. Enter what your corporation actually charges you."
 	}
 	return out, nil
 }

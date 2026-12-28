@@ -58,23 +58,27 @@ type Preset struct {
 	Prereqs   []Prereq `json:"prereqs"`
 	Checklist []string `json:"checklist"`
 	Note      string   `json:"note"`
+
+	// NoticesAnswered are the law notices this entry's own text already deals
+	// with, so a row added today is not asked about them again.
+	NoticesAnswered []string `json:"-"`
 }
 
 // indiaPresets is the India starting list: eight permits a food business
-// commonly holds, from four different authorities on four different cycles.
+// commonly holds, and the three recurring payments and filings that keep two of
+// them alive now that they no longer expire.
 func indiaPresets() []Preset {
 	return []Preset{
 		{
-			Kind:           KindFSSAI,
-			Jurisdiction:   India,
-			Label:          "FSSAI licence or registration",
-			Authority:      "Food Safety and Standards Authority of India — filed and renewed on FoSCoS",
-			AppliesTo:      "Every food business: manufacturer, processor, trader, wholesaler, retailer, restaurant, caterer, transporter, cold store, home kitchen or cloud kitchen.",
-			ValidityMonths: 12,
-			Blocks:         true,
-			LeadDays:       INFSSAIRenewalLeadDays,
-			Note: "You chose the validity when you applied — anywhere from one to five years, priced per year — so the only right answer is the date printed on your licence. " +
-				"The thirty-day lead comes from regulation 2.1.7(2) of the Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011, which had a renewal filed no later than thirty days before expiry; FSSAI consulted in 2025 on fixed renewal cycles and longer validity, so confirm the current mechanics on FoSCoS. " +
+			Kind:         KindFSSAI,
+			Jurisdiction: India,
+			Label:        "FSSAI licence or registration",
+			Authority:    "Food Safety and Standards Authority of India — applied for on FoSCoS",
+			AppliesTo:    "Every food business: manufacturer, processor, trader, wholesaler, retailer, restaurant, caterer, transporter, cold store, home kitchen or cloud kitchen.",
+			Blocks:       true,
+			Note: "Enter the issue date: the rule follows it. A licence or registration issued on or after 1 April 2026 has no expiry date, so leave the date empty and the board says so. It stays valid until it is suspended, cancelled or surrendered. " +
+				"An older one varies: it was issued for one to five years, so enter the end date printed on it, and before that date check on FoSCoS the status and the due date of the annual fee. FSSAI says a renewal is not required, but we found no FSSAI text that settles what an older licence needs at its printed date. " +
+				"What recurs is the annual fee and, for some businesses, the annual return: add those as their own rows, because missing either suspends the licence. If you close, tell the authority in writing and surrender the licence within 30 days. (Regulation 2.1.7 as replaced on 10 March 2026.) " +
 				"Which of the three tiers you need — Basic Registration, State Licence or Central Licence — is a different question with its own thresholds, and this tool does not try to answer it.",
 			Prereqs: []Prereq{{
 				Kind:  KindTradeLicence,
@@ -89,7 +93,42 @@ func indiaPresets() []Preset {
 				"Water analysis report from a recognised laboratory, where your tier asks for one",
 				"Current proof of the premises: rent agreement or ownership document",
 				"Photo identity and address proof of the proprietor, partners or directors",
-				"Pay the renewal fee for the number of years you want, and save both the receipt and the new licence",
+				newFSSAIFeeLine,
+			},
+		},
+		{
+			Kind:         KindFSSAIFee,
+			Jurisdiction: India,
+			Label:        "FSSAI annual fee",
+			Authority:    "Food Safety and Standards Authority of India, paid on FoSCoS",
+			AppliesTo:    "Every holder of an FSSAI licence or registration. A street vendor registered under the Street Vendors Act, 2014 counts as registered with FSSAI and pays no second fee.",
+			Blocks:       true,
+			LeadDays:     14,
+			Note: "A missed annual fee suspends the licence or registration, and no food business may be done until it is paid (regulation 2.1.7(2), from 10 March 2026). " +
+				"You may pay at any time of the year and for any number of years at once, so the next due date varies: enter the one FoSCoS shows for your licence as the date here. We found no official text that fixes the date for everybody, and we ship no amount.",
+			Checklist: []string{
+				"Look up the due date FoSCoS shows for this licence and enter it on this row",
+				"Decide how many years to pay at once",
+				"Pay on FoSCoS and save the receipt",
+				"Enter the next due date",
+			},
+		},
+		{
+			Kind:           KindFSSAIReturn,
+			Jurisdiction:   India,
+			Label:          "FSSAI annual return",
+			Authority:      "Food Safety and Standards Authority of India, filed on FoSCoS",
+			AppliesTo:      "Only a State or Central licence holder who manufactures or processes, repacks, relabels, imports, or makes food for export. Not a restaurant, canteen, grocer or other retailer, not a wholesaler or distributor who neither repacks nor relabels, and not a Registration holder. A restaurant or cloud kitchen that also makes packaged food under its own brand files as a manufacturer.",
+			ValidityMonths: 12,
+			Blocks:         true,
+			LeadDays:       30,
+			Note: "Due on 31 May for the financial year that ended on 31 March. Enter the day you last filed as the issue date and the tool works out the next 31 May. Confirm on FoSCoS that no extension or other date applies this year. " +
+				"Since 10 March 2026 a return missed on its due date suspends the licence, and no food business may be done until it is filed with the penalty (regulation 2.1.7(2)). Delete this row if you are not one of those who must file.",
+			Checklist: []string{
+				"Quantities made, repacked or imported in the year, by product and pack",
+				"Sign in to FoSCoS and file the return for the year that ended on 31 March",
+				"Save the acknowledgement",
+				"Enter the day you filed, and the next 31 May",
 			},
 		},
 		{
@@ -172,15 +211,16 @@ func indiaPresets() []Preset {
 			},
 		},
 		{
-			Kind:           KindEatingHouse,
-			Jurisdiction:   India,
-			Label:          "Police eating house licence",
-			Authority:      "The Commissioner of Police, licensing branch, in the states that require one",
-			AppliesTo:      "Eating houses in states that license them through the police — Delhi, Karnataka, Maharashtra and others. Delete this row if your state does not.",
-			ValidityMonths: 12,
-			Blocks:         false,
-			LeadDays:       30,
-			Note:           "Only some states require this at all, and both the validity and the fee are set by the state. Check with the licensing branch whether your premises needs one before you chase a renewal you may not owe.",
+			Kind:            KindEatingHouse,
+			Jurisdiction:    India,
+			Label:           "Police eating house licence",
+			Authority:       "The Commissioner of Police, licensing branch, in the states that require one",
+			AppliesTo:       "Eating houses in a state or city where the police license them. Not in Delhi, where the police stopped on 28 June 2025 and the local body (MCD, NDMC or the Cantonment Board) took over. We did not check the other states: ask your police commissionerate, and delete this row if it does not.",
+			ValidityMonths:  12,
+			Blocks:          false,
+			LeadDays:        30,
+			NoticesAnswered: []string{noticeDelhiEatingHouse},
+			Note:            "Only some states require this at all, and both the validity and the fee are set by the state. Check with the licensing branch whether your premises needs one before you chase a renewal you may not owe.",
 			Prereqs: []Prereq{
 				{Kind: KindFSSAI, Basis: FromConvention, Why: "The police licensing branch asks for the FSSAI licence with the application. Delete this link if yours does not."},
 				{Kind: KindTradeLicence, Basis: FromConvention, Why: "The trade licence is normally asked for alongside it. Delete this link if yours does not."},
@@ -195,15 +235,16 @@ func indiaPresets() []Preset {
 			},
 		},
 		{
-			Kind:           KindLegalMetrology,
-			Jurisdiction:   India,
-			Label:          "Legal metrology verification of weighing equipment",
-			Authority:      "Your state legal metrology department",
-			AppliesTo:      "Any weighing or measuring instrument used in trade — a counter scale, a platform scale, a measure.",
-			ValidityMonths: 12,
-			Blocks:         false,
-			LeadDays:       14,
-			Note:           "An instrument used in trade has to carry a current verification stamp. The re-verification cycle is set by state rules and differs by class of instrument, so check the period for the scales you actually use rather than taking the twelve months here.",
+			Kind:            KindLegalMetrology,
+			Jurisdiction:    India,
+			Label:           "Legal metrology verification of weighing equipment",
+			Authority:       "Your state legal metrology department",
+			AppliesTo:       "Any weighing or measuring instrument used in trade — a counter scale, a platform scale, a measure.",
+			ValidityMonths:  MetrologyMonths,
+			Blocks:          false,
+			LeadDays:        14,
+			NoticesAnswered: []string{noticeMetrology},
+			Note:            metrologyRule + " An instrument also has to be verified again after a repair or a reinstallation. If you hold more than one kind, keep the earliest date here. The date on the certificate always wins, so confirm it there.",
 			Checklist: []string{
 				"List of every scale, weight and measure used in trade",
 				"Previous verification certificates and their stamping dates",
@@ -219,14 +260,33 @@ func indiaPresets() []Preset {
 			AppliesTo:    "Food processing units in the Board's categories. A small retailer or restaurant is often outside it altogether.",
 			Blocks:       false,
 			LeadDays:     60,
-			Note: "Food processing falls in the Board's red, orange, green or white categories depending on what you make and how much, and the consent period follows the category — a few years to fifteen, with white-category units often outside the consent regime entirely. " +
-				"There is no single period worth shipping, so enter the one on your consent order.",
+			// The note below already tells a new row how to read its dates.
+			NoticesAnswered: []string{noticeConsent},
+			Note: "Enter the issue date: the rule follows it. A consent to operate granted on or after 27 January 2026 does not expire: it stays valid until the Board cancels it, so leave the end date empty and the board says so. " +
+				"An order issued earlier may still print an end date, and it varies with the category, so the tool ships no period: enter the date on your order, and ask the Board before that date whether it still counts. Once it has passed, the board says to check, not that it expired. " +
+				"The Board may charge a one-time fee that covers 5 to 25 years and falls due again after that: track it as its own row. " +
+				"Food processing falls in the Board's red, orange, green or white categories depending on what you make and how much, with white-category units often outside the consent regime entirely.",
 			Checklist: []string{
 				"Current consent to operate order, and the category it puts you in",
-				"Water and electricity consumption figures the renewal form asks for",
+				"Water and electricity consumption figures, if the Board asks for them",
 				"Effluent and emission test reports from a recognised laboratory",
 				"Evidence the effluent treatment plant works, where you have one",
 				"Hazardous waste authorisation, if you hold one",
+			},
+		},
+		{
+			Kind:         KindPollutionFee,
+			Jurisdiction: India,
+			Label:        "Consent to operate: end of the fee period",
+			Authority:    "Your State Pollution Control Board or Pollution Control Committee",
+			AppliesTo:    "A unit that paid a one-time consent fee for a period. The consent does not end with it, but the fee falls due again.",
+			Blocks:       false,
+			LeadDays:     30,
+			Note:         "Since 27 January 2026 the Board may collect one fee for a period of 5 to 25 years. The period varies, so enter the last day your payment covers, from the Board's order or receipt.",
+			Checklist: []string{
+				"The receipt or order that says which years the fee covers",
+				"Ask the Board for the current fee and how to pay it",
+				"Pay, save the receipt and enter the end of the new period",
 			},
 		},
 	}
@@ -241,19 +301,20 @@ func philippinesPresets() []Preset {
 			Kind:           KindBarangayClearance,
 			Jurisdiction:   Philippines,
 			Label:          "Barangay business clearance",
-			Authority:      "The barangay where the business operates",
+			Authority:      newBarangayAuthority,
 			AppliesTo:      "Every business, at the barangay of its address.",
 			ValidityMonths: 12,
 			Blocks:         true,
 			LeadDays:       5,
 			SeasonAnchor:   true,
-			Note: "Renewed for the calendar year alongside the business permit, and it has to be first: section 152 of the Local Government Code of 1991 (Republic Act No. 7160) bars a city or municipality from issuing a business permit until a clearance is obtained from the barangay where the business is located. " +
-				"The fee and the validity are set by barangay ordinance, so they differ from one barangay to the next inside the same city — confirm both at your own barangay hall.",
+			Note: "Apply for it and pay for it at the city or town hall, together with the business permit: since the Ease of Doing Business Act (Republic Act No. 11032, section 11(f)) the barangay clearance for a business is applied for, issued and collected there. " +
+				"It is renewed for the calendar year alongside the permit, and it still comes first: section 152 of the Local Government Code of 1991 (Republic Act No. 7160) bars a city or municipality from issuing a business permit until a clearance is obtained from the barangay where the business is located. " +
+				"The fee and the validity are set by barangay ordinance, so they differ from one barangay to the next inside the same city — confirm both at the city or town hall when you apply.",
 			Checklist: []string{
 				"Last year's barangay clearance",
-				"The barangay's own application form, filled in",
+				newBarangayForm,
 				"Proof of the business address: lease contract or title",
-				"Pay the barangay fee and keep the receipt — the city hall will ask for it",
+				newBarangayFee,
 			},
 		},
 		{
@@ -404,7 +465,7 @@ func philippinesPresets() []Preset {
 				"Certificate of registration, Form 2303, filed where you can find it",
 				"Ask your revenue district office for a replacement certificate if yours still shows the annual registration fee and you would rather it did not",
 				"Check that the registered line of business and the address still match reality, and file Form 1905 if they do not",
-				"Keep the books of accounts registered and the authority to print receipts current",
+				newBIRInvoices,
 			},
 		},
 		{
@@ -479,6 +540,8 @@ func (p Preset) ToPermit() Permit {
 		LeadDays:       p.LeadDays,
 		SeasonAnchor:   p.SeasonAnchor,
 		FromPreset:     true,
+
+		NoticesAnswered: append([]string(nil), p.NoticesAnswered...),
 	}
 	if permit.LeadDays == 0 && !permit.NoExpiry {
 		permit.LeadDays = DefaultLeadDays

@@ -59,6 +59,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("PUT /api/permit", s.handlePutPermit)
 	s.mux.HandleFunc("DELETE /api/permit", s.handleDeletePermit)
 	s.mux.HandleFunc("POST /api/preset", s.handleAddPreset)
+	s.mux.HandleFunc("POST /api/law-notice", s.handleLawNotice)
 	s.mux.HandleFunc("PUT /api/checklist", s.handlePutChecklist)
 	s.mux.HandleFunc("PUT /api/settings", s.handlePutSettings)
 	s.mux.HandleFunc("POST /api/register.csv", s.handleImportRegister)
@@ -78,6 +79,8 @@ type stateResponse struct {
 	Markets   []marketInfo        `json:"markets"`
 	Gaps      map[string][]string `json:"gaps"`
 	Defaults  defaultsInfo        `json:"defaults"`
+	// LawNotices are the saved rows a changed rule has overtaken.
+	LawNotices []permits.LawNotice `json:"lawNotices"`
 }
 
 type marketInfo struct {
@@ -119,6 +122,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		out.Business = register.Business
 		out.Tiers = register.Tiers
 		out.LateRates = register.LateRates
+		out.LawNotices = register.LawNotices()
 		out.Permits = append(out.Permits, register.Permits...)
 		out.Sites = append(out.Sites, register.Sites()...)
 		if len(out.Sites) == 0 {
@@ -270,6 +274,12 @@ func (s *Server) handleSuggestExpiry(w http.ResponseWriter, r *http.Request) {
 	site, _ := siteParam(r)
 
 	var out suggestResponse
+	// The months in the form win over the ones already saved.
+	if months, err := strconv.Atoi(query.Get("months")); err == nil && months > 0 {
+		out.Suggested, out.Found, out.Note = permits.ExpiryFor(kind, months, issuedOn)
+		writeJSON(w, http.StatusOK, out)
+		return
+	}
 	s.store.Read(func(register *permits.Register) {
 		out.Suggested, out.Found, out.Note = register.SuggestExpiry(kind, site, issuedOn)
 	})
@@ -337,6 +347,12 @@ func (s *Server) handlePutPermit(w http.ResponseWriter, r *http.Request) {
 	}
 	var saved permits.Permit
 	if err := s.store.Write(func(register *permits.Register) error {
+		// A row started from today's preset has already shown its new text.
+		if preset, ok := permits.PresetFor(in.Kind); ok && in.FromPreset {
+			if _, found := register.Find(in.Kind, in.Site); !found {
+				in.NoticesAnswered = preset.NoticesAnswered
+			}
+		}
 		var err error
 		saved, err = register.Put(in)
 		return err
@@ -414,6 +430,28 @@ func (s *Server) handleAddPreset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+type lawNoticeRequest struct {
+	ID   string       `json:"id"`
+	Kind permits.Kind `json:"kind"`
+	Site string       `json:"site"`
+	Take bool         `json:"take"`
+}
+
+func (s *Server) handleLawNotice(w http.ResponseWriter, r *http.Request) {
+	var in lawNoticeRequest
+	if err := decodeBody(r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if err := s.store.Write(func(register *permits.Register) error {
+		return register.AnswerLawNotice(in.ID, in.Kind, in.Site, in.Take)
+	}); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.handleState(w, r)
 }
 
 type checklistRequest struct {

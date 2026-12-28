@@ -44,6 +44,9 @@ const (
 	// a Philippine business permit renews in January whatever the register
 	// says — but whose expiry date nobody has typed in.
 	DateNotRecorded InclusionReason = "dateNotRecorded"
+	// StatusToCheck is a permit whose printed date has passed but which the law
+	// no longer ends on that date. See LevelCheck.
+	StatusToCheck InclusionReason = "statusToCheck"
 )
 
 // PrereqRef is one thing a row is waiting on.
@@ -146,8 +149,8 @@ func PHJanuarySeason(year int) (from, to, dueBy Date, title string, basis Basis,
 }
 
 // INFinancialYearSeason is India's nearest equivalent, and it is a much weaker
-// claim. There is no single Indian renewal date: FSSAI runs from whenever you
-// last renewed, GST does not expire, and the municipal trade licence runs to
+// claim. There is no single Indian renewal date: an FSSAI licence is not renewed
+// any more, GST does not expire, and the municipal trade licence runs to
 // whatever cycle the corporation's by-laws set. Many corporations do run it to
 // the financial year and want the renewal by 31 March, which is why that is the
 // default offered — but it is a convention and the tool says so.
@@ -157,7 +160,7 @@ func INFinancialYearSeason(year int) (from, to, dueBy Date, title string, basis 
 	dueBy = NewDate(year, time.March, 31)
 	title = fmt.Sprintf("Financial year end, %d", year)
 	basis = FromConvention
-	why = "India has no single renewal date. Many municipal trade licences run to the financial year and are renewed by 31 March, which is the only date worth offering as a default — but your corporation sets its own, FSSAI runs from whenever you last renewed, and a regular GST registration does not expire at all. Set the window to whatever your own dates are."
+	why = "India has no single renewal date. Many municipal trade licences run to the financial year and are renewed by 31 March, which is the only date worth offering as a default — but your corporation sets its own, an FSSAI licence is no longer renewed (its annual fee and annual return have due dates of their own), and a regular GST registration does not expire at all. Set the window to whatever your own dates are."
 	return
 }
 
@@ -203,7 +206,7 @@ func (r *Register) planSeason(site string, from, to, dueBy, asOf Date, title str
 	selected := map[Kind]Permit{}
 	reasons := map[Kind]InclusionReason{}
 	for _, p := range r.Permits {
-		if !strings.EqualFold(p.Site, site) || p.NoExpiry {
+		if !strings.EqualFold(p.Site, site) || p.DoesNotExpire() {
 			continue
 		}
 		switch {
@@ -214,6 +217,9 @@ func (r *Register) planSeason(site string, from, to, dueBy, asOf Date, title str
 			// inside this season whether the owner planned to or not, because
 			// everything that needs it is stuck behind it.
 			selected[p.Kind], reasons[p.Kind] = p, AlreadyLapsed
+			if StatusFor(p, asOf, r.Tiers).Level == LevelCheck {
+				reasons[p.Kind] = StatusToCheck
+			}
 		case p.ExpiresOn.Zero() && p.SeasonAnchor:
 			selected[p.Kind], reasons[p.Kind] = p, DateNotRecorded
 		}
@@ -369,7 +375,7 @@ func (r *Register) planSeason(site string, from, to, dueBy, asOf Date, title str
 		behind := downstream[kind]
 		row := SeasonRow{
 			Permit:             p,
-			Status:             StatusOf(p.ExpiresOn, asOf, p.NoExpiry, r.Tiers),
+			Status:             StatusFor(p, asOf, r.Tiers),
 			Readiness:          ReadinessOf(p),
 			Why:                reasons[kind],
 			Wave:               wave[kind],
@@ -391,8 +397,8 @@ func (r *Register) planSeason(site string, from, to, dueBy, asOf Date, title str
 			if onRegister, found := r.Find(dep.Kind, site); found {
 				ref.OnRegister = true
 				ref.Label = onRegister.Label
-				depStatus := StatusOf(onRegister.ExpiresOn, asOf, onRegister.NoExpiry, r.Tiers)
-				ref.Settled = !depStatus.Expired() && depStatus.Level != LevelUnknown
+				depStatus := StatusFor(onRegister, asOf, r.Tiers)
+				ref.Settled = !depStatus.Expired() && depStatus.Level != LevelUnknown && depStatus.Level != LevelCheck
 			} else if preset, ok := PresetFor(dep.Kind); ok {
 				ref.Label = preset.Label
 			}

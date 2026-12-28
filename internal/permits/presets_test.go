@@ -266,8 +266,16 @@ func TestPresetsForEachMarket(t *testing.T) {
 					t.Errorf("%s is missing from the %s preset", kind, c.j.Label())
 				}
 			}
-			if len(got) < 6 || len(got) > 8 {
-				t.Errorf("the %s preset holds %d permits; six to eight was asked for", c.j.Label(), len(got))
+			// Six to eight permits was asked for; a due date that keeps one
+			// alive is not a permit of its own.
+			permits := len(got)
+			for _, duty := range []Kind{KindFSSAIFee, KindFSSAIReturn, KindPollutionFee} {
+				if got[duty] {
+					permits--
+				}
+			}
+			if permits < 6 || permits > 8 {
+				t.Errorf("the %s preset holds %d permits; six to eight was asked for", c.j.Label(), permits)
 			}
 		})
 	}
@@ -326,6 +334,9 @@ func TestWhatBlocksTradingIsDeliberate(t *testing.T) {
 		KindEatingHouse:       false,
 		KindLegalMetrology:    false,
 		KindPollutionNOC:      false,
+		KindFSSAIFee:          true,
+		KindFSSAIReturn:       true,
+		KindPollutionFee:      false,
 		KindBarangayClearance: true,
 		KindHealthCertificate: false,
 		KindSanitaryPermit:    true,

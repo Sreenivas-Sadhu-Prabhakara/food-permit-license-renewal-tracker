@@ -18,6 +18,10 @@ const (
 	// LevelUnknown is a permit with no expiry date recorded. It is not safe to
 	// call it valid, so it reads amber and, if the permit blocks, it blocks.
 	LevelUnknown Level = "unknown"
+	// LevelCheck is a printed end date that has passed on a permit the law no
+	// longer ends on that date. It is neither expired nor known to be in order,
+	// so it reads amber and, if the permit blocks, it holds back the yes.
+	LevelCheck   Level = "check"
 	LevelOK      Level = "ok"
 	LevelNotice  Level = "notice"
 	LevelWarn    Level = "warn"
@@ -187,7 +191,7 @@ func plural(n int, one, many string) string {
 // nobody recorded.
 func (s Status) NeedsAction() bool {
 	switch s.Level {
-	case LevelNotice, LevelWarn, LevelUrgent, LevelExpired, LevelUnknown:
+	case LevelNotice, LevelWarn, LevelUrgent, LevelExpired, LevelUnknown, LevelCheck:
 		return true
 	default:
 		return false
@@ -206,7 +210,7 @@ func (s Status) rank() int {
 		return 1
 	case LevelWarn:
 		return 2
-	case LevelUnknown:
+	case LevelUnknown, LevelCheck:
 		return 3
 	case LevelNotice:
 		return 4
@@ -227,6 +231,7 @@ type Counts struct {
 	Notice   int `json:"notice"`
 	OK       int `json:"ok"`
 	Unknown  int `json:"unknown"`
+	Check    int `json:"check"`
 	NoExpiry int `json:"noExpiry"`
 	Total    int `json:"total"`
 }
@@ -249,6 +254,8 @@ func Summarise(rows []BoardRow) Counts {
 			c.OK++
 		case LevelUnknown:
 			c.Unknown++
+		case LevelCheck:
+			c.Check++
 		case LevelNoExpiry:
 			c.NoExpiry++
 		}

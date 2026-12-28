@@ -1,5 +1,7 @@
 package permits
 
+import "time"
+
 // Every figure this tool uses lives in this file, is labelled indicative, and
 // can be overridden inside the tool. Nothing here is a published table: a
 // validity period, a processing lead time and a surcharge rate are all set
@@ -95,15 +97,12 @@ const (
 //
 // This tool ships no India late-fee figure, deliberately.
 //
-// The ₹100-per-day late fee for an FSSAI renewal filed inside the thirty days
-// before expiry is widely quoted and was set out in regulation 2.1.7(4) of the
-// Food Safety and Standards (Licensing and Registration of Food Businesses)
-// Regulations, 2011. FSSAI's own 2025 stakeholder notice on fixed renewal
-// cycles states that this late fee has been discontinued. We could not find a
-// final order settling the position either way, so quoting ₹100 a day as
-// current would be asserting something we cannot stand behind. The India late
-// charge therefore starts at zero and the owner enters whatever FoSCoS
-// actually charges them.
+// Until 9 March 2026 a late FSSAI renewal carried a fee of ₹100 a day under
+// regulation 2.1.7(4) of the 2011 Licensing and Registration Regulations. Since
+// 10 March 2026 there is no renewal to be late for: a missed annual fee suspends
+// the licence instead (see "Rules that changed" below), and no late amount for
+// the annual fee was found in an official text. The India late charge therefore
+// starts at zero and the owner enters whatever they are actually charged.
 //
 // The municipal trade licence, the fire NOC and the state Shops and
 // Establishments renewal each carry their own penalty under their own local
@@ -112,20 +111,69 @@ const (
 const (
 	// INSurchargeRateDefault and INMonthlyInterestDefault are zero: the tool
 	// asserts no India penalty rate. Set them in the tool to whatever your
-	// corporation or FoSCoS charges you.
+	// corporation charges you.
 	INSurchargeRateDefault   = 0.0
 	INMonthlyInterestDefault = 0.0
 	// INDailyLateFeeDefault is likewise zero, for the same reason.
 	INDailyLateFeeDefault = 0.0
 )
 
-// INFSSAIRenewalLeadDays is the thirty-day window before expiry inside which
-// an FSSAI renewal was to be filed under regulation 2.1.7(2) of the 2011
-// Licensing and Registration Regulations — file earlier than this and you are
-// inside the ordinary window. It is used only to set the FSSAI permit's
-// default reminder lead, and FSSAI consulted on changing the renewal mechanics
-// in 2025, so confirm it on FoSCoS.
-const INFSSAIRenewalLeadDays = 30
+// ---------- Rules that changed ----------
+//
+// Each date below is the first day of a new rule. The tool picks the rule by the
+// dates the owner typed, so an entry that ran out under the old rule still reads
+// the way the old rule read it.
+
+var (
+	// FSSAIValidUntilCancelledFrom is the day regulation 2.1.7 was replaced: an
+	// FSSAI licence or registration stays valid until suspended, cancelled or
+	// surrendered, and a missed annual fee or annual return suspends it. Before
+	// this day a licence ran one to five years and had to be renewed.
+	FSSAIValidUntilCancelledFrom = NewDate(2026, time.March, 10)
+	// FSSAINoEndDateFrom is the first issue date of a licence that carries no
+	// end date at all (FSSAI FAQ of 27 March 2026, question 12).
+	FSSAINoEndDateFrom = NewDate(2026, time.April, 1)
+	// ConsentValidUntilCancelledFrom is the day a pollution board's consent to
+	// operate began to stay valid until cancelled (G.S.R. 63(E) of 23 January
+	// 2026, in force on this day). A one-time fee may cover 5 to 25 years.
+	ConsentValidUntilCancelledFrom = NewDate(2026, time.January, 27)
+	// DelhiPoliceLicenceEnded is the day the Delhi Police stopped licensing
+	// eating houses. The local body does it now.
+	DelhiPoliceLicenceEnded = NewDate(2025, time.June, 28)
+	// BIRInvoicesFrom is the day the Ease of Paying Taxes Act took effect. The
+	// invoice supports a sale since then, not the official receipt.
+	BIRInvoicesFrom = NewDate(2024, time.January, 22)
+	// BarangayAtCityHallFrom is the year of the Ease of Doing Business Act (RA
+	// 11032), section 11(f): approved 28 May 2018.
+	BarangayAtCityHallFrom = NewDate(2018, time.May, 28)
+)
+
+// The FSSAI annual return falls due on 31 May for the financial year that ended
+// on 31 March.
+const (
+	FSSAIReturnDueMonth = time.May
+	FSSAIReturnDueDay   = 31
+)
+
+// Months between verifications, rule 27(2) of the Legal Metrology (General)
+// Rules 2011. It is a central rule, the same in every state. Electronic scales
+// are not named in the 24-month list, so they fall under the twelve months.
+const (
+	MetrologyMonths            = 12 // everything not named below
+	MetrologyMonthsWeights     = 24 // weights, capacity and length measures, tapes, beam scales, counter machines
+	MetrologyMonthsStorageTank = 60 // storage tanks
+)
+
+// Where each of those rules was read, on 22 December 2026.
+const (
+	SourceFSSAIRegulation = "https://taxguru.in/?p=1031206 (gazette text, 10 March 2026)"
+	SourceFSSAIFAQ        = "https://www.fssai.gov.in/upload/advisories/2026/03/69c6a23234827order_27032026.pdf (FSSAI, 27 March 2026)"
+	SourceConsent         = "https://www.scconline.com/blog/post/2026/01/30/government-amends-consent-guidelines-2026/ (30 January 2026)"
+	SourceDelhiPolice     = "https://excise.delhi.gov.in/sites/default/files/Excise/circulars-orders/8228_0.pdf (Delhi Excise, citing the notification of 28 June 2025)"
+	SourceMetrology       = "https://ssrana.in/articles/verification-of-weights-measures-legal-metrology-act/ (rule 27(2))"
+	SourceRA11032         = "https://lawphil.net/statutes/repacts/ra2018/ra_11032_2018.html (section 11(f))"
+	SourceRA11976         = "https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html"
+)
 
 // ---------- sanity caps ----------
 

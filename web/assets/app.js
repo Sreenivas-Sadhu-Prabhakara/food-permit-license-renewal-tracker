@@ -131,7 +131,7 @@
     var host = byId("trade-answer");
     clear(host);
 
-    var tone = verdict.canTrade ? (verdict.checked === 0 ? "unknown" : "yes") : "no";
+    var tone = verdict.canTrade ? (verdict.checked === 0 ? "unknown" : "yes") : verdict.toCheck ? "unknown" : "no";
     var box = el("div", "verdict " + tone);
     box.appendChild(el("p", "k", "As of " + verdict.asOf));
     box.appendChild(el("p", "v", verdict.headline));
@@ -147,9 +147,11 @@
       var item = el("li");
       item.appendChild(el("span", "what", blocker.label));
       item.appendChild(document.createTextNode(" — " + blocker.says));
-      item.appendChild(el("span", "where", blocker.reason === "expired"
-        ? "Expired " + blocker.expiredOn + ", " + blocker.daysOverdue + " day(s) ago."
-        : "No expiry date on the register."));
+      var where = "No date on the register.";
+      if (blocker.reason === "expired") where = "Expired " + blocker.expiredOn + ", " + blocker.daysOverdue + " day(s) ago.";
+      if (blocker.reason === "overdue") where = "Due " + blocker.expiredOn + ", " + blocker.daysOverdue + " day(s) ago.";
+      if (blocker.reason === "checkStatus") where = "Printed date " + blocker.expiredOn + ". Checking it clears this.";
+      item.appendChild(el("span", "where", where));
       list.appendChild(item);
     });
     (verdict.atRisk || []).forEach(function (risk) {
@@ -204,7 +206,7 @@
       ["No date", counts.unknown, "amber"],
       ["In hand", counts.ok, "green"],
       ["No expiry", counts.noExpiry, "grey"]
-    ].forEach(function (row) {
+    ].concat(counts.check ? [["To check", counts.check, "amber"]] : []).forEach(function (row) {
       var card = el("div", "c " + row[2]);
       card.appendChild(el("div", "n", row[1]));
       card.appendChild(el("div", "l", row[0]));
@@ -232,7 +234,7 @@
 
       tr.appendChild(el("td", "auth", permit.authority || "—"));
       tr.appendChild(el("td", "mono", permit.number || "—"));
-      tr.appendChild(el("td", "mono", permit.noExpiry ? "does not expire" : (permit.expiresOn || "not recorded")));
+      tr.appendChild(el("td", "mono", row.status.level === "noExpiry" ? "does not expire" : (permit.expiresOn || "not recorded")));
 
       var days = el("td", "num");
       days.textContent = permit.noExpiry || !permit.expiresOn ? "—" : String(row.status.daysLeft);
@@ -267,6 +269,35 @@
         return refresh();
       })
       .catch(fail);
+  }
+
+  /* ---------- rules that changed after a row was saved ---------- */
+
+  function drawNotices() {
+    var host = byId("law-list");
+    clear(host);
+    byId("law-notices").hidden = !state.lawNotices.length;
+    state.lawNotices.forEach(function (notice) {
+      var card = el("div", "gap");
+      card.appendChild(el("h3", null, notice.label + (notice.site ? ", " + notice.site : "")));
+      if (notice.since) card.appendChild(el("p", "since", "Out of date since " + notice.since));
+      card.appendChild(el("p", null, notice.says));
+      card.appendChild(el("p", "src", "Source: " + notice.source));
+      [[notice.take, true], [notice.keep, false]].forEach(function (choice) {
+        var button = el("button", null, choice[0]);
+        button.type = "button";
+        button.addEventListener("click", function () {
+          api("POST", "api/law-notice", { id: notice.id, kind: notice.kind, site: notice.site, take: choice[1] })
+            .then(function () {
+              flash(notice.label + ": " + (choice[1] ? "updated." : "kept as it was."), "ok");
+              return refresh();
+            })
+            .catch(fail);
+        });
+        card.appendChild(button);
+      });
+      host.appendChild(card);
+    });
   }
 
   /* ---------- gaps ---------- */
@@ -367,6 +398,7 @@
   var whyText = {
     dueInWindow: "due in this window",
     alreadyLapsed: "lapsed earlier and never renewed — everything behind it is stuck",
+    statusToCheck: "past its printed date, which no longer ends it by itself — check its status",
     dateNotRecorded: "renews in this season, but no expiry date is on the register"
   };
 
@@ -551,11 +583,13 @@
     var kind = byId("p-kind").value;
     var issued = byId("p-issued").value;
     if (!kind || !issued) { flash("A short code and an issue date are needed first.", "bad"); return; }
-    api("GET", "api/suggest-expiry" + query({ kind: kind, site: byId("p-site").value, issuedOn: issued }))
+    api("GET", "api/suggest-expiry" + query({
+      kind: kind, site: byId("p-site").value, issuedOn: issued, months: byId("p-validity").value
+    }))
       .then(function (answer) {
         if (!answer.found) { flash(answer.note, "bad"); return; }
         byId("p-expires").value = answer.suggested;
-        flash("Worked out as " + answer.suggested + " from the validity period. The date on the paper always wins.", "ok");
+        flash("Worked out as " + answer.suggested + ", " + (answer.note || "from the validity period") + ". The date on the paper always wins.", "ok");
       })
       .catch(fail);
   });
@@ -898,6 +932,7 @@
       drawSites();
       drawPresetSelects();
       drawSettings();
+      drawNotices();
       drawGaps();
       if (stateOnly) return null;
       return Promise.all([loadVerdict(), loadBoard()]).then(function () {

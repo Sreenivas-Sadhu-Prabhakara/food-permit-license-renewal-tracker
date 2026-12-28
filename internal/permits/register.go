@@ -65,6 +65,10 @@ type Permit struct {
 	// FromPreset records that the row started life as a shipped entry, so the
 	// interface can offer to put its note and checklist back.
 	FromPreset bool `json:"fromPreset"`
+
+	// NoticesAnswered are the notices about a changed rule that the owner has
+	// already answered on this row. See lawchange.go.
+	NoticesAnswered []string `json:"noticesAnswered,omitempty"`
 }
 
 // Business is who the register belongs to. It is only ever shown back to the
@@ -319,6 +323,9 @@ func (r *Register) Put(in Permit) (Permit, error) {
 	}
 	for i, existing := range r.Permits {
 		if existing.key() == in.key() {
+			if in.NoticesAnswered == nil {
+				in.NoticesAnswered = existing.NoticesAnswered
+			}
 			r.Permits[i] = in
 			r.sortPermits()
 			return in, nil
@@ -500,7 +507,7 @@ func (r *Register) Board(asOf Date) []BoardRow {
 	for _, p := range r.Permits {
 		rows = append(rows, BoardRow{
 			Permit:    p,
-			Status:    StatusOf(p.ExpiresOn, asOf, p.NoExpiry, r.Tiers),
+			Status:    StatusFor(p, asOf, r.Tiers),
 			Readiness: ReadinessOf(p),
 		})
 	}
@@ -550,13 +557,7 @@ func (r *Register) SuggestExpiry(kind Kind, site string, issuedOn Date) (Date, b
 			return Date{}, false, "this permit does not expire, so there is nothing to work out"
 		}
 	}
-	if issuedOn.Zero() {
-		return Date{}, false, "enter the issue date first"
-	}
-	if months <= 0 {
-		return Date{}, false, "this tool ships no validity period for this permit, because the period is set locally and varies — enter the date printed on the paper"
-	}
-	return ExpiryFrom(issuedOn, months), true, ""
+	return ExpiryFor(kind, months, issuedOn)
 }
 
 func siteSuffix(site string) string {

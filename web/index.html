@@ -59,6 +59,13 @@
 
   <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
 
+  <!-- ───────── rules that changed after a row was saved ───────── -->
+  <section class="card panel" id="law-notices" hidden>
+    <h2>Rules that changed since you saved these</h2>
+    <p class="hint">Nothing has been changed for you. For each row, take the new rule or keep what you have.</p>
+    <div id="law-list"></div>
+  </section>
+
   <!-- ───────── can we trade today ───────── -->
   <section class="card panel" id="panel-trade">
     <h2>Is any permit expired such that we are trading unlawfully?</h2>
@@ -82,7 +89,7 @@
       </table>
     </div>
     <p class="empty" id="board-empty" hidden>Nothing on the register yet. Start from a jurisdiction preset under Data &amp; settings, then type in the dates from your own papers.</p>
-    <p class="note">Red is expired or inside the final reminder, amber is inside an earlier reminder or has no expiry date recorded, green has time, grey does not expire. Your reminder tiers are <span id="tier-text"></span> days before expiry. A permit is valid through the whole of its expiry date, so the expiry day itself shows nought days and is not yet expired.</p>
+    <p class="note">Red is expired or inside the final reminder, amber is inside an earlier reminder or has no expiry date recorded, green has time, grey does not expire. A printed end date that has passed on an FSSAI licence (since 10 March 2026) or a pollution consent (since 27 January 2026) reads as one to check, because the date alone no longer ends either. Your reminder tiers are <span id="tier-text"></span> days before expiry. A permit is valid through the whole of its expiry date, so the expiry day itself shows nought days and is not yet expired.</p>
 
     <h3 class="sub">Permits in the starting lists that are not on your register</h3>
     <p class="hint">Whether you need any of these depends on what your business does and where. An ordinary restaurant needs no FDA licence to operate; a processor does. Add the ones that apply, ignore the rest.</p>
@@ -166,11 +173,11 @@
       </div>
       <div class="row2">
         <div class="field">
-          <label for="p-issued">Issued on <span class="hint">optional</span></label>
+          <label for="p-issued">Issued on <span class="hint">optional, but it decides the rule for an FSSAI licence; for a return, the day you last filed</span></label>
           <div class="inp"><input type="date" id="p-issued"></div>
         </div>
         <div class="field">
-          <label for="p-expires">Valid until <span class="hint">as printed on the paper</span></label>
+          <label for="p-expires">Valid until <span class="hint">as printed on the paper, or the due date of a fee or a return</span></label>
           <div class="inp"><input type="date" id="p-expires"></div>
         </div>
       </div>
@@ -297,7 +304,7 @@
     </div>
 
     <h3 class="sub">Late payment rates</h3>
-    <p class="hint">Enter a rate as a fraction: 0.25 for twenty-five per cent. The Philippine defaults are the ceilings of section 168 of the Local Government Code of 1991 (Republic Act No. 7160) — a surcharge not exceeding 25 per cent of the amount not paid on time, interest not exceeding 2 per cent a month on the unpaid amount including the surcharge, and a total interest limit of thirty-six months. Your own revenue code sets the rate that applies to you, at or below them. This tool ships no India figure at all: FSSAI's own 2025 notice says the ₹100-a-day pre-expiry late fee has been discontinued and we found no final order settling it, so the India rates start at nought and you enter what you are actually charged.</p>
+    <p class="hint">Enter a rate as a fraction: 0.25 for twenty-five per cent. The Philippine defaults are the ceilings of section 168 of the Local Government Code of 1991 (Republic Act No. 7160) — a surcharge not exceeding 25 per cent of the amount not paid on time, interest not exceeding 2 per cent a month on the unpaid amount including the surcharge, and a total interest limit of thirty-six months. Your own revenue code sets the rate that applies to you, at or below them. This tool ships no India figure at all. The old ₹100-a-day fee for a late FSSAI renewal went with the renewal itself on 10 March 2026: a missed FSSAI annual fee now suspends the licence, and we found no official late amount for it. The India rates start at nought and you enter what you are actually charged.</p>
     <div class="row3">
       <div class="field">
         <label for="l-surcharge">Surcharge, once</label>
@@ -373,8 +380,9 @@ Philippines
   Bureau of Fire Protection               https://bfp.gov.ph
   Department of Trade and Industry        https://bnrs.dti.gov.ph
 
-Your barangay hall, city or municipal hall, health office and fire station
-are where the dates on this board actually come from. Nothing typed here is
+Your city or municipal hall, health office and fire station
+are where the dates on this board actually come from. The barangay clearance for a
+business is applied for and paid at the city or town hall. Nothing typed here is
 checked against any of them.</pre>
   </section>
 

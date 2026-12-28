@@ -164,6 +164,14 @@ table.board button.danger:hover { color: var(--bad); border-color: var(--bad); }
   border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
 .gap button:hover { color: var(--ink); border-color: var(--ink-3); }
 
+#law-list .gap { background: var(--surface); }
+#law-list h3 { margin: 0 0 3px; font-size: .95rem; }
+#law-list p { font-size: .86rem; color: var(--ink-2); max-width: 76ch; }
+#law-list .since { font-weight: 700; }
+#law-list .src { font-size: .78rem; overflow-wrap: anywhere; }
+#law-list button { margin: 0 8px 6px 0; padding: 9px 13px; font-size: .84rem; text-align: left; }
+#law-list { display: grid; gap: 10px; }
+
 /* prerequisite editor */
 .prereq-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline;
   border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
